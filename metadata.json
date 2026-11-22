@@ -1,0 +1,8 @@
+{
+  "name": "Urban Air Quality Assistant",
+  "description": "GenAI-powered urban air quality and winter smog assistant that delivers tailored low-emission routines, indoor air quality hacks, sustainable alternatives, and quantified household and community impact modeling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
