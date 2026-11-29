@@ -1,11 +1,18 @@
 export type AqiScale = 'us' | 'india';
 
+export type PaletteMode = 'standard' | 'colorblind';
+
 export type AqiSeverity =
   | 'good'
   | 'moderate'
-  | 'poor'
-  | 'very-poor'
-  | 'severe';
+  | 'sensitive'
+  | 'unhealthy'
+  | 'very-unhealthy'
+  | 'hazardous';
+
+export type OutdoorActivityVerdict = 'RECOMMENDED' | 'CAUTION' | 'AVOID';
+
+export type PollutantLayer = 'aqi' | 'pm25' | 'pm10' | 'no2' | 'o3';
 
 export type GroupScope = 'individual' | 'family' | 'community';
 
@@ -49,12 +56,32 @@ export interface PollutantReadings {
   co: number; // µg/m³
 }
 
+export interface WeatherSnapshot {
+  temperatureC: number;
+  humidityPct: number;
+  windSpeedKmh: number;
+  windDirectionDeg: number;
+  isLive: boolean;
+}
+
 export interface HourlyForecastPoint {
   time: string; // ISO or HH:00
   hourLabel: string;
   usAqi: number;
   indiaAqi: number;
   pm25: number;
+  pm10?: number;
+}
+
+export interface DailyForecastPoint {
+  date: string; // YYYY-MM-DD
+  dayLabel: string; // Mon, Tue, Today
+  avgUsAqi: number;
+  avgIndiaAqi: number;
+  peakUsAqi: number;
+  avgPm25: number;
+  avgPm10: number;
+  isForecast: boolean;
 }
 
 export interface AirQualitySnapshot {
@@ -64,7 +91,84 @@ export interface AirQualitySnapshot {
   usAqi: number;
   indiaAqi: number;
   pollutants: PollutantReadings;
+  weather?: WeatherSnapshot;
   hourly: HourlyForecastPoint[];
+  daily?: DailyForecastPoint[];
+}
+
+export interface MapStationPoint {
+  id: string;
+  name: string;
+  sector: string;
+  latitude: number;
+  longitude: number;
+  usAqi: number;
+  indiaAqi: number;
+  pm25: number;
+  pm10: number;
+  no2: number;
+  o3: number;
+  distanceKm: number;
+  source: 'live-open-meteo' | 'modeled-fallback';
+}
+
+export interface CleanAirPlace {
+  id: string;
+  name: string;
+  kind: string;
+  latitude: number;
+  longitude: number;
+  distanceKm: number;
+  usAqi: number;
+  indiaAqi: number;
+  pm25: number;
+  bestTimeWindow: string;
+  source: 'live-open-meteo' | 'modeled-fallback';
+}
+
+export type RouteTravelMode = 'cycling' | 'foot' | 'driving';
+
+export interface RouteOption {
+  id: string;
+  label: string;
+  tier: 'cleanest' | 'moderate' | 'high';
+  distanceKm: number;
+  durationMin: number;
+  avgPm25: number;
+  avgUsAqi: number;
+  avgIndiaAqi: number;
+  estimatedInhaledUg: number;
+  exposureDeltaPct: number; // negative = cleaner than highest exposure route
+  coordinates: Array<[number, number]>; // [lat, lon]
+  dataProvenance: 'live-osrm-open-meteo' | 'unavailable';
+}
+
+export interface CommunityReport {
+  id: string;
+  category: 'smoke' | 'construction-dust' | 'waste-burning' | 'traffic-idling' | 'clean-air-win';
+  title: string;
+  area: string;
+  notes: string;
+  severity: 'low' | 'medium' | 'high';
+  timestamp: string;
+  upvotes: number;
+}
+
+export interface NotificationPreferences {
+  aqiThreshold: number;
+  alertOnSpikes: boolean;
+  alertOnCleanWindow: boolean;
+  alertOnCleanerRoute: boolean;
+}
+
+export interface SmartNotification {
+  id: string;
+  kind: 'spike' | 'alert' | 'window' | 'route' | 'forecast';
+  severity: 'info' | 'warning' | 'critical' | 'positive';
+  title: string;
+  body: string;
+  actionLabel?: string;
+  targetView?: string;
 }
 
 export interface HouseholdProfile {
@@ -108,6 +212,19 @@ export interface ImpactSummary {
   equivalentMatureTrees: number;
 }
 
+export interface ExposureTrendPoint {
+  dayIndex: number; // 1..30
+  dateLabel: string; // e.g., "Nov 12" or "Today"
+  ambientPm25: number; // µg/m³
+  personalReductionPct: number; // % reduction vs unmitigated baseline
+  communityReductionPct: number; // % reduction average across local cohort
+  deltaVsCommunityPct: number; // personalReductionPct - communityReductionPct
+  unmitigatedDoseUg: number; // µg/day without actions
+  personalDoseUg: number; // µg/day with user's active habits
+  communityDoseUg: number; // µg/day for community average
+  ugSavedVsBaseline: number; // µg/day avoided by user
+}
+
 export interface AiRecommendationItem {
   title: string;
   scheduleOrTrigger: string;
@@ -129,9 +246,22 @@ export interface AiTailoredPlan {
   communityMultiplierNote: string;
 }
 
+export interface AtmosAiInsight {
+  verdict: OutdoorActivityVerdict;
+  recommendation: string;
+  confidence: 'High' | 'Medium' | 'Limited';
+  summary: string;
+  supportingData: string[];
+  relevantPollutants: string[];
+  suggestedActions: string[];
+  timeContext: string;
+  dataProvenance: string;
+}
+
 export interface AdvisorMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  insight?: AtmosAiInsight;
   timestamp: string;
 }

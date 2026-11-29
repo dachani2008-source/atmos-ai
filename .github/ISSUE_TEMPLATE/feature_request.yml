@@ -1,0 +1,36 @@
+name: Feature Request
+description: Propose a new capability, data source, or accessibility improvement for ATMOS
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Opportunity
+      description: What urban air-quality challenge or user pain point does this solve?
+      placeholder: Families commuting by bike need...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the feature, UX flow, or API enhancement you envision.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative approaches, external datasets, or trade-offs?
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Open-Source Readiness
+      options:
+        - label: I checked existing issues and the Roadmap in README.md to avoid duplicates.
+          required: true
+        - label: I am willing to help implement or test this feature.
+          required: false

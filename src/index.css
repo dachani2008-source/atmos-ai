@@ -1,9 +1,23 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --atmos-bg: #080b10;
+  --atmos-surface: #111720;
+  --atmos-elevated: #18222d;
+  --atmos-cyan: #42e8ff;
+  --atmos-lime: #b8ff5c;
+  --atmos-good: #35d49a;
+  --atmos-moderate: #ffc857;
+  --atmos-unhealthy: #ff8a47;
+  --atmos-hazard: #ff5364;
+  --atmos-muted: #92a0b2;
 }
 
 @layer base {
@@ -11,6 +25,7 @@
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     color-scheme: dark;
+    background-color: #080b10;
   }
 
   h1,
@@ -23,13 +38,92 @@
 
   /* High-visibility keyboard focus indicator (WCAG 2.2 AA Focus Appearance) */
   :focus-visible {
-    outline: 2px solid #34d399;
+    outline: 2px solid #42e8ff;
     outline-offset: 2px;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.atmos-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 34, 45, 0.78) 0%,
+    rgba(17, 23, 32, 0.92) 100%
+  );
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.atmos-surface {
+  background-color: #111720;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.atmos-grain {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.04) 0.75px,
+    transparent 0.75px
+  );
+  background-size: 18px 18px;
+}
+
+/* Custom dark geospatial command-center styling for Leaflet */
+.leaflet-container {
+  background: #080b10 !important;
+  font-family: var(--font-sans) !important;
+}
+
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(94%)
+    saturate(68%);
+}
+
+.leaflet-control-attribution {
+  background: rgba(8, 11, 16, 0.78) !important;
+  color: #92a0b2 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #42e8ff !important;
+}
+
+.leaflet-control-zoom a {
+  background-color: #111720 !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #18222d !important;
+  color: #42e8ff !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #111720 !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6) !important;
+}
+
+@keyframes atmosPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.75;
+  }
+}
+
+.atmos-breathe {
+  animation: atmosPulse 5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

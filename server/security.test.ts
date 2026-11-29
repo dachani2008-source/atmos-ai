@@ -154,3 +154,37 @@ test('createRateLimiter blocks requests past threshold and resets after sliding 
   clock += 10_500;
   assert.equal(limiter.check('10.0.0.1').allowed, true);
 });
+
+test('buildOpenMeteoMultiPointUrl and buildOsrmRouteUrl enforce allowlists and bounds', async () => {
+  const {
+    buildOpenMeteoMultiPointUrl,
+    buildOsrmRouteUrl,
+    routeCompareRequestSchema,
+  } = await import('./security');
+
+  const multiUrl = buildOpenMeteoMultiPointUrl([
+    { latitude: 28.61, longitude: 77.2 },
+    { latitude: 28.65, longitude: 77.25 },
+  ]);
+  assert.equal(multiUrl.hostname, 'air-quality-api.open-meteo.com');
+  assert.throws(() => buildOpenMeteoMultiPointUrl([]), RangeError);
+
+  const osrmUrl = buildOsrmRouteUrl({
+    originLat: 28.6139,
+    originLon: 77.209,
+    destLat: 28.5355,
+    destLon: 77.391,
+    mode: 'cycling',
+  });
+  assert.equal(osrmUrl.hostname, 'router.project-osrm.org');
+  assert.ok(osrmUrl.pathname.includes('/bike/'));
+
+  const invalidRoute = routeCompareRequestSchema.safeParse({
+    originLat: 200,
+    originLon: 77,
+    destLat: 28,
+    destLon: 77,
+    mode: 'cycling',
+  });
+  assert.equal(invalidRoute.success, false);
+});

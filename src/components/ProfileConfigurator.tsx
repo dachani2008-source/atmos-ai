@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { triggerHaptic } from '../domain/haptics';
 import type {
   CommuteMode,
   CookingFuel,
@@ -31,6 +33,7 @@ export function ProfileConfigurator({
   const outdoorId = useId();
 
   const toggleSensitive = (group: SensitiveGroup) => {
+    triggerHaptic('light');
     const exists = profile.sensitiveGroups.includes(group);
     const next = exists
       ? profile.sensitiveGroups.filter((item) => item !== group)
@@ -41,26 +44,29 @@ export function ProfileConfigurator({
   return (
     <section
       aria-labelledby="profile-heading"
-      className="rounded-xl border border-emerald-200/10 bg-[#0E1F1C] p-6"
+      className="rounded-2xl border border-white/[0.09] bg-[#111720] p-6"
     >
-      <div className="mb-5">
-        <h2
-          id="profile-heading"
-          className="text-lg font-semibold text-[#F2F7F5]"
-        >
-          Household &amp; Lifestyle Profile
-        </h2>
-        <p className="mt-1 text-sm text-[#A3BEB5]">
-          Recommendations, inhalation math, and GenAI plans adapt directly to
-          your family vulnerabilities, commute, and home setup.
-        </p>
+      <div className="mb-5 flex items-start gap-2.5">
+        <SlidersHorizontal
+          className="mt-1 h-4 w-4 shrink-0 text-[#42E8FF]"
+          aria-hidden="true"
+        />
+        <div>
+          <h2 id="profile-heading" className="text-base font-bold text-white">
+            Household &amp; Lifestyle Profile
+          </h2>
+          <p className="mt-0.5 text-xs text-[#92A0B2]">
+            Health guidance, inhalation math, and ATMOS AI plans adapt directly
+            to your family vulnerabilities, commute, and home setup.
+          </p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <label
             htmlFor={scopeId}
-            className="block text-xs font-medium text-[#D6E6E0]"
+            className="block text-xs font-semibold text-[#C6D1DE]"
           >
             Planning Scope
           </label>
@@ -73,7 +79,7 @@ export function ProfileConfigurator({
                 groupScope: e.target.value as GroupScope,
               })
             }
-            className="mt-1.5 min-h-[44px] w-full rounded-lg border border-emerald-200/15 bg-[#081412] px-3 text-sm text-[#F2F7F5]"
+            className="mt-1.5 min-h-[42px] w-full rounded-xl border border-white/12 bg-[#0B0F16] px-3 text-xs text-white"
           >
             <option value="individual">Individual</option>
             <option value="family">Family Household</option>
@@ -84,7 +90,7 @@ export function ProfileConfigurator({
         <div>
           <label
             htmlFor={commuteId}
-            className="block text-xs font-medium text-[#D6E6E0]"
+            className="block text-xs font-semibold text-[#C6D1DE]"
           >
             Primary Daily Commute
           </label>
@@ -97,7 +103,7 @@ export function ProfileConfigurator({
                 commuteMode: e.target.value as CommuteMode,
               })
             }
-            className="mt-1.5 min-h-[44px] w-full rounded-lg border border-emerald-200/15 bg-[#081412] px-3 text-sm text-[#F2F7F5]"
+            className="mt-1.5 min-h-[42px] w-full rounded-xl border border-white/12 bg-[#0B0F16] px-3 text-xs text-white"
           >
             <option value="car">Private Car</option>
             <option value="two-wheeler">Two-Wheeler / Scooter</option>
@@ -110,7 +116,7 @@ export function ProfileConfigurator({
         <div>
           <label
             htmlFor={fuelId}
-            className="block text-xs font-medium text-[#D6E6E0]"
+            className="block text-xs font-semibold text-[#C6D1DE]"
           >
             Cooking &amp; Heating Fuel
           </label>
@@ -123,7 +129,7 @@ export function ProfileConfigurator({
                 cookingFuel: e.target.value as CookingFuel,
               })
             }
-            className="mt-1.5 min-h-[44px] w-full rounded-lg border border-emerald-200/15 bg-[#081412] px-3 text-sm text-[#F2F7F5]"
+            className="mt-1.5 min-h-[42px] w-full rounded-xl border border-white/12 bg-[#0B0F16] px-3 text-xs text-white"
           >
             <option value="lpg">LPG / Piped Gas</option>
             <option value="induction-electric">Induction / Electric</option>
@@ -135,7 +141,7 @@ export function ProfileConfigurator({
         <div>
           <label
             htmlFor={purifierId}
-            className="block text-xs font-medium text-[#D6E6E0]"
+            className="block text-xs font-semibold text-[#C6D1DE]"
           >
             Indoor Air Filtration
           </label>
@@ -148,7 +154,7 @@ export function ProfileConfigurator({
                 purifierAccess: e.target.value as PurifierAccess,
               })
             }
-            className="mt-1.5 min-h-[44px] w-full rounded-lg border border-emerald-200/15 bg-[#081412] px-3 text-sm text-[#F2F7F5]"
+            className="mt-1.5 min-h-[42px] w-full rounded-xl border border-white/12 bg-[#0B0F16] px-3 text-xs text-white"
           >
             <option value="none">No Purifier Yet</option>
             <option value="diy-fan">DIY Box-Fan / MERV-13</option>
@@ -157,28 +163,28 @@ export function ProfileConfigurator({
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 border-t border-emerald-200/10 pt-5 lg:grid-cols-12">
+      <div className="mt-5 grid grid-cols-1 gap-5 border-t border-white/[0.08] pt-5 lg:grid-cols-12">
         <fieldset className="lg:col-span-8">
-          <legend className="text-xs font-medium text-[#D6E6E0]">
+          <legend className="text-xs font-semibold text-[#C6D1DE]">
             Sensitive Household Members
           </legend>
-          <div className="mt-2.5 flex flex-wrap gap-2.5">
+          <div className="mt-2.5 flex flex-wrap gap-2">
             {SENSITIVE_OPTIONS.map((option) => {
               const checked = profile.sensitiveGroups.includes(option.id);
               return (
                 <label
                   key={option.id}
-                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     checked
-                      ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200'
-                      : 'border-emerald-200/15 bg-[#081412] text-[#A3BEB5] hover:border-emerald-200/30'
+                      ? 'border-[#42E8FF]/50 bg-[#42E8FF]/12 text-[#42E8FF]'
+                      : 'border-white/10 bg-[#0B0F16] text-[#92A0B2] hover:border-white/20 hover:text-white'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleSensitive(option.id)}
-                    className="h-4 w-4 accent-emerald-400"
+                    className="h-3.5 w-3.5 accent-[#42E8FF]"
                   />
                   <span>{option.label}</span>
                 </label>
@@ -189,10 +195,10 @@ export function ProfileConfigurator({
 
         <div className="lg:col-span-4">
           <div className="flex items-center justify-between text-xs">
-            <label htmlFor={outdoorId} className="font-medium text-[#D6E6E0]">
+            <label htmlFor={outdoorId} className="font-semibold text-[#C6D1DE]">
               Daily Outdoor Exposure
             </label>
-            <span className="font-mono font-semibold text-emerald-300 tabular-nums">
+            <span className="font-mono font-bold text-[#42E8FF] tabular-nums">
               {profile.outdoorHoursPerDay} hrs/day
             </span>
           </div>
@@ -209,9 +215,9 @@ export function ProfileConfigurator({
                 outdoorHoursPerDay: Number(e.target.value),
               })
             }
-            className="mt-3 h-2 w-full cursor-pointer accent-emerald-400"
+            className="mt-3 h-2 w-full cursor-pointer accent-[#42E8FF]"
           />
-          <div className="mt-1 flex justify-between text-[11px] text-[#8AA89E] tabular-nums">
+          <div className="mt-1 flex justify-between font-mono text-[10px] text-[#92A0B2] tabular-nums">
             <span>0.5h</span>
             <span>5h</span>
             <span>10h</span>

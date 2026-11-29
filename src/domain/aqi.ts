@@ -2,8 +2,13 @@ import type {
   AqiScale,
   AqiSeverity,
   HourlyForecastPoint,
+  OutdoorActivityVerdict,
+  PaletteMode,
   PollutantReadings,
+  RouteTravelMode,
 } from './types';
+
+export type AqiIconName = 'leaf' | 'cloud' | 'mask' | 'alert' | 'shield-alert' | 'octagon-alert';
 
 export interface AqiClassification {
   severity: AqiSeverity;
@@ -12,6 +17,9 @@ export interface AqiClassification {
   maskGuidance: string;
   outdoorGuidance: string;
   accentHex: string;
+  badgeTextHex: string;
+  iconName: AqiIconName;
+  outdoorVerdict: OutdoorActivityVerdict;
 }
 
 export interface VentilationWindow {
@@ -30,6 +38,35 @@ export interface WinterSmogAssessment {
   fineParticleRatio: number;
   dominantDriver: string;
   explanation: string;
+}
+
+const STANDARD_DARK_PALETTE: Record<AqiSeverity, { accent: string; badgeText: string }> = {
+  good: { accent: '#34D399', badgeText: '#0B0F19' },
+  moderate: { accent: '#FBBF24', badgeText: '#0B0F19' },
+  sensitive: { accent: '#FB923C', badgeText: '#0B0F19' },
+  unhealthy: { accent: '#F87171', badgeText: '#0B0F19' },
+  'very-unhealthy': { accent: '#A78BFA', badgeText: '#0B0F19' },
+  hazardous: { accent: '#BE123C', badgeText: '#FFFFFF' },
+};
+
+const COLORBLIND_SAFE_PALETTE: Record<AqiSeverity, { accent: string; badgeText: string }> = {
+  good: { accent: '#2DD4BF', badgeText: '#0B0F19' }, // Teal
+  moderate: { accent: '#FACC15', badgeText: '#0B0F19' }, // Gold
+  sensitive: { accent: '#EA580C', badgeText: '#FFFFFF' }, // Burnt Orange
+  unhealthy: { accent: '#E879F9', badgeText: '#0B0F19' }, // Magenta
+  'very-unhealthy': { accent: '#818CF8', badgeText: '#0B0F19' }, // Indigo Violet
+  hazardous: { accent: '#4F46E5', badgeText: '#FFFFFF' }, // Deep Indigo
+};
+
+/**
+ * Continuous Apple Weather-style AQI gradient spectrum for both standard
+ * 6-tier recognition and Deuteranopia colorblind-safe viewing.
+ */
+export function getAqiGradientCss(paletteMode: PaletteMode = 'standard'): string {
+  if (paletteMode === 'colorblind') {
+    return 'linear-gradient(90deg, #2DD4BF 0%, #FACC15 20%, #EA580C 42%, #E879F9 66%, #818CF8 84%, #4F46E5 100%)';
+  }
+  return 'linear-gradient(90deg, #00E400 0%, #FFFF00 20%, #FF7E00 40%, #FF0000 60%, #8F3F97 80%, #7E0023 100%)';
 }
 
 /**
@@ -58,23 +95,30 @@ export function computeIndiaPm25Aqi(pm25: number): number {
 }
 
 /**
- * Classifies AQI into accessible, non-hue-only severity guidance supporting
- * both US EPA AQI and Indian CPCB NAQI thresholds.
+ * Classifies AQI into the official 6-tier US EPA / Indian CPCB bands with
+ * OLED-friendly Modern Dark Mode hex colors, optional Deuteranopia colorblind-safe
+ * palette, WCAG AA badge contrast, and distinct non-hue-only icons.
  */
 export function classifyAqi(
   rawAqi: number,
   scale: AqiScale = 'us',
+  paletteMode: PaletteMode = 'standard',
 ): AqiClassification {
   const aqi = Math.max(0, Number.isFinite(rawAqi) ? rawAqi : 0);
+  const palette =
+    paletteMode === 'colorblind' ? COLORBLIND_SAFE_PALETTE : STANDARD_DARK_PALETTE;
 
   if (aqi <= 50) {
     return {
       severity: 'good',
-      label: 'Good',
-      shortGuidance: 'Clean air with minimal respiratory impact.',
+      label: 'Good Air',
+      shortGuidance: "You're breathing relatively clean air today.",
       maskGuidance: 'No mask required outdoors.',
-      outdoorGuidance: 'Normal outdoor activity and natural ventilation safe.',
-      accentHex: '#34D399',
+      outdoorGuidance: 'Ideal window for running, cycling, and open-window airing.',
+      accentHex: palette.good.accent,
+      badgeTextHex: palette.good.badgeText,
+      iconName: 'leaf',
+      outdoorVerdict: 'RECOMMENDED',
     };
   }
 
@@ -82,44 +126,71 @@ export function classifyAqi(
     return {
       severity: 'moderate',
       label: scale === 'india' ? 'Satisfactory' : 'Moderate',
-      shortGuidance: 'Acceptable air quality; unusually sensitive individuals should monitor symptoms.',
-      maskGuidance: 'Optional for asthma or COPD patients near heavy traffic.',
-      outdoorGuidance: 'Cross-ventilate mid-afternoon; avoid roadside jogging at rush hour.',
-      accentHex: '#FBBF24',
+      shortGuidance: 'Acceptable air quality; sensitive groups should pace intense exertion near roadways.',
+      maskGuidance: 'Optional for asthma or COPD sensitivities in dense traffic.',
+      outdoorGuidance: 'Outdoor activity is generally fine; prefer parks away from arterial roads.',
+      accentHex: palette.moderate.accent,
+      badgeTextHex: palette.moderate.badgeText,
+      iconName: 'cloud',
+      outdoorVerdict: 'RECOMMENDED',
     };
   }
 
-  const poorCutoff = scale === 'india' ? 200 : 150;
-  if (aqi <= poorCutoff) {
+  const sensitiveCutoff = scale === 'india' ? 200 : 150;
+  if (aqi <= sensitiveCutoff) {
     return {
-      severity: 'poor',
-      label: scale === 'india' ? 'Moderate-Poor' : 'Unhealthy for Sensitive',
-      shortGuidance: 'Elevated fine particulates; children, seniors, and asthmatics feel breathing strain.',
+      severity: 'sensitive',
+      label: scale === 'india' ? 'Moderate-Poor' : 'Sensitive Groups',
+      shortGuidance: 'Elevated fine particulates; shorten vigorous outdoor workouts and protect sensitive lungs.',
       maskGuidance: 'Wear a well-fitted N95/KF94 mask for commutes or >30 min outdoors.',
-      outdoorGuidance: 'Move strenuous exercise indoors; keep windows shut during rush hours.',
-      accentHex: '#FB923C',
+      outdoorGuidance: 'Move intense cardio indoors; keep windows shut during traffic rush hours.',
+      accentHex: palette.sensitive.accent,
+      badgeTextHex: palette.sensitive.badgeText,
+      iconName: 'mask',
+      outdoorVerdict: 'CAUTION',
     };
   }
 
-  const veryPoorCutoff = scale === 'india' ? 300 : 250;
-  if (aqi <= veryPoorCutoff) {
+  const unhealthyCutoff = scale === 'india' ? 300 : 200;
+  if (aqi <= unhealthyCutoff) {
     return {
-      severity: 'very-poor',
-      label: 'Very Poor',
-      shortGuidance: 'Heavy urban haze; prolonged exposure triggers coughing and airway inflammation for everyone.',
+      severity: 'unhealthy',
+      label: scale === 'india' ? 'Poor' : 'Unhealthy',
+      shortGuidance: 'Unhealthy urban particulate levels; everyone should reduce prolonged outdoor exertion.',
+      maskGuidance: 'N95/FFP2 respirator recommended for outdoor travel and cycling.',
+      outdoorGuidance: 'Shift workouts indoors; close windows and run bedroom filtration.',
+      accentHex: palette.unhealthy.accent,
+      badgeTextHex: palette.unhealthy.badgeText,
+      iconName: 'alert',
+      outdoorVerdict: 'AVOID',
+    };
+  }
+
+  const veryUnhealthyCutoff = scale === 'india' ? 400 : 300;
+  if (aqi <= veryUnhealthyCutoff) {
+    return {
+      severity: 'very-unhealthy',
+      label: scale === 'india' ? 'Very Poor' : 'Very Unhealthy',
+      shortGuidance: 'Heavy urban haze; prolonged outdoor exposure strains airways even for healthy adults.',
       maskGuidance: 'N95/FFP2 respirator strongly recommended for all outdoor travel.',
       outdoorGuidance: 'Keep children and older adults indoors; run indoor filtration continuously.',
-      accentHex: '#F87171',
+      accentHex: palette['very-unhealthy'].accent,
+      badgeTextHex: palette['very-unhealthy'].badgeText,
+      iconName: 'shield-alert',
+      outdoorVerdict: 'AVOID',
     };
   }
 
   return {
-    severity: 'severe',
-    label: 'Severe Smog',
-    shortGuidance: 'Acute winter smog emergency; hazardous PM2.5 levels affect healthy lungs within hours.',
-    maskGuidance: 'Sealed N95/N99 mask mandatory outdoors; avoid valve masks in crowds.',
-    outdoorGuidance: 'Suspend outdoor sports and morning walks; seal window drafts and purify one clean room.',
-    accentHex: '#FB7185',
+    severity: 'hazardous',
+    label: scale === 'india' ? 'Severe Smog' : 'Hazardous',
+    shortGuidance: 'Acute winter smog event; minimize outdoor exposure and maintain a purified indoor sanctuary.',
+    maskGuidance: 'Sealed N95/N99 mask essential outdoors; check nose-bridge seal.',
+    outdoorGuidance: 'Pause outdoor exercise and morning walks; seal window drafts and purify bedrooms.',
+    accentHex: palette.hazardous.accent,
+    badgeTextHex: palette.hazardous.badgeText,
+    iconName: 'octagon-alert',
+    outdoorVerdict: 'AVOID',
   };
 }
 
@@ -134,7 +205,6 @@ export function calculateCigaretteEquivalents(pm25: number): number {
 /**
  * Estimates daily inhaled PM2.5 mass (µg/day) based on ambient PM2.5,
  * outdoor duration, indoor infiltration factor, and mask protection.
- * Uses ~15 m³/day average minute-ventilation air intake.
  */
 export function calculateDailyInhalationDoseUg(params: {
   ambientPm25: number;
@@ -153,6 +223,30 @@ export function calculateDailyInhalationDoseUg(params: {
   const indoorDose = pm25 * infiltration * indoorHours * m3PerHour;
 
   return Math.round(outdoorDose + indoorDose);
+}
+
+/**
+ * Estimates total PM2.5 mass (µg) inhaled along a single trip based on
+ * travel mode minute-ventilation rates (cycling/walking breathe more air/min
+ * than driving in a closed cabin) and average sampled ambient PM2.5.
+ */
+export function calculateRouteInhaledUg(params: {
+  avgPm25: number;
+  durationMin: number;
+  mode: RouteTravelMode;
+}): number {
+  const pm25 = Math.max(0, Number.isFinite(params.avgPm25) ? params.avgPm25 : 0);
+  const durationHours = Math.max(0, Number.isFinite(params.durationMin) ? params.durationMin : 0) / 60;
+
+  // Approximate ventilation rate (m³/hour) × cabin penetration factor
+  const effectiveIntakeM3PerHour =
+    params.mode === 'cycling'
+      ? 2.1
+      : params.mode === 'foot'
+        ? 1.35
+        : 0.55 * 0.7; // Driving seated with partial cabin filtration
+
+  return Math.round(pm25 * durationHours * effectiveIntakeM3PerHour * 10) / 10;
 }
 
 /**
@@ -269,4 +363,23 @@ export function assessWinterSmogRisk(
     dominantDriver,
     explanation,
   };
+}
+
+/**
+ * Great-circle Haversine distance in kilometers.
+ */
+export function haversineDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }

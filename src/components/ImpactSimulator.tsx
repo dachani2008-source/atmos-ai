@@ -1,13 +1,11 @@
 import { useId, useMemo, useState } from 'react';
 import { Check, Users } from 'lucide-react';
+import { triggerHaptic } from '../domain/haptics';
 import {
   calculateImpactSummary,
   recommendActionsForProfile,
 } from '../domain/impact';
-import type {
-  ActionCategory,
-  HouseholdProfile,
-} from '../domain/types';
+import type { ActionCategory, HouseholdProfile } from '../domain/types';
 
 interface ImpactSimulatorProps {
   profile: HouseholdProfile;
@@ -77,43 +75,66 @@ export function ImpactSimulator({
     [selectedActionIds],
   );
 
+  const indoorRemainingPct =
+    impact.baselineIndoorPm25 > 0
+      ? Math.max(
+          8,
+          Math.round(
+            (impact.projectedIndoorPm25 / impact.baselineIndoorPm25) * 100,
+          ),
+        )
+      : 100;
+
+  const doseRemainingPct =
+    impact.baselineDailyDoseUg > 0
+      ? Math.max(
+          8,
+          Math.round(
+            (impact.projectedDailyDoseUg / impact.baselineDailyDoseUg) * 100,
+          ),
+        )
+      : 100;
+
   return (
     <section
       aria-labelledby="simulator-heading"
-      className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12"
+      className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
     >
       {/* Left 7 cols: Prioritized Action Checklist */}
-      <div className="flex flex-col gap-5 lg:col-span-7">
+      <div className="flex flex-col gap-4 lg:col-span-7">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2
               id="simulator-heading"
-              className="text-xl font-semibold text-[#F2F7F5]"
+              className="text-lg font-bold text-white"
             >
               Tailored Routines, Indoor Hacks &amp; Sustainable Swaps
             </h2>
-            <p className="mt-1 text-sm text-[#A3BEB5]">
-              Ranked for your lifestyle and current AQI ({activeAqi}). Commit to
-              choices below to see their direct health and emissions impact.
+            <p className="mt-1 text-xs text-[#92A0B2]">
+              Ranked for your lifestyle and current AQI ({activeAqi}). Toggle
+              choices below to simulate their direct health and emissions impact.
             </p>
           </div>
 
           {selectedActionIds.length > 0 && (
             <button
               type="button"
-              onClick={onResetActions}
-              className="self-start text-xs font-medium text-[#A3BEB5] underline underline-offset-4 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => {
+                triggerHaptic('light');
+                onResetActions();
+              }}
+              className="self-start text-xs font-semibold text-[#42E8FF] underline underline-offset-4 hover:text-[#B8FF5C] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Clear selections ({selectedActionIds.length})
             </button>
           )}
         </div>
 
-        {/* Interactive Filter Tabs */}
+        {/* Category Filter Tabs */}
         <div
           role="tablist"
           aria-label="Filter recommendations by category"
-          className="flex flex-wrap gap-1.5 rounded-lg border border-emerald-200/10 bg-[#0E1F1C] p-1"
+          className="flex flex-wrap gap-1.5 rounded-xl border border-white/[0.08] bg-[#0B0F16] p-1"
         >
           {CATEGORY_TABS.map((tab) => {
             const active = filter === tab.id;
@@ -123,11 +144,14 @@ export function ImpactSimulator({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setFilter(tab.id)}
-                className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                onClick={() => {
+                  triggerHaptic('light');
+                  setFilter(tab.id);
+                }}
+                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-emerald-400/20 text-emerald-200'
-                    : 'text-[#A3BEB5] hover:text-white'
+                    ? 'bg-[#18222D] text-[#42E8FF]'
+                    : 'text-[#92A0B2] hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -137,14 +161,14 @@ export function ImpactSimulator({
         </div>
 
         {/* Action List */}
-        <div className="divide-y divide-emerald-200/10 overflow-hidden rounded-xl border border-emerald-200/10 bg-[#0E1F1C]">
+        <div className="divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111720]">
           {visibleActions.map((action) => {
             const isCommitted = selectedSet.has(action.id);
             return (
               <div
                 key={action.id}
                 className={`p-5 transition-colors ${
-                  isCommitted ? 'bg-emerald-400/[0.06]' : ''
+                  isCommitted ? 'bg-[#42E8FF]/[0.06]' : 'hover:bg-white/[0.02]'
                 }`}
               >
                 <div className="flex items-start gap-4">
@@ -153,19 +177,22 @@ export function ImpactSimulator({
                     role="checkbox"
                     aria-checked={isCommitted}
                     aria-label={`${isCommitted ? 'Remove' : 'Commit to'} ${action.title}`}
-                    onClick={() => onToggleAction(action.id)}
+                    onClick={() => {
+                      triggerHaptic(isCommitted ? 'light' : 'soft');
+                      onToggleAction(action.id);
+                    }}
                     className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
                       isCommitted
-                        ? 'border-emerald-400 bg-emerald-400 text-[#04120E]'
-                        : 'border-emerald-200/30 bg-[#081412] text-transparent hover:border-emerald-300'
+                        ? 'border-[#42E8FF] bg-[#42E8FF] text-[#080B10]'
+                        : 'border-white/20 bg-[#0B0F16] text-transparent hover:border-[#42E8FF]'
                     }`}
                   >
-                    <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+                    <Check className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
                   </button>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#8AA89E]">
-                      <span className="font-medium text-emerald-300">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#92A0B2]">
+                      <span className="font-semibold text-[#42E8FF]">
                         {CATEGORY_LABEL[action.category]}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -174,21 +201,21 @@ export function ImpactSimulator({
                       <span>{action.costLabel}</span>
                     </div>
 
-                    <h3 className="mt-1 text-base font-semibold text-[#F2F7F5]">
+                    <h3 className="mt-1 text-sm font-bold text-white">
                       {action.title}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-[#A3BEB5]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#92A0B2]">
                       {action.summary}
                     </p>
 
-                    <div className="mt-3 border-t border-emerald-200/10 pt-2.5">
-                      <p className="text-xs leading-relaxed text-[#D6E6E0]">
-                        <span className="font-semibold text-emerald-300">
+                    <div className="mt-3 border-t border-white/[0.07] pt-2.5">
+                      <p className="text-xs leading-relaxed text-[#C6D1DE]">
+                        <span className="font-bold text-[#B8FF5C]">
                           Direct impact:{' '}
                         </span>
                         {action.directImpactExplanation}
                       </p>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-[#8AA89E] tabular-nums">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[#92A0B2] tabular-nums">
                         {action.personalExposureReductionPct > 0 && (
                           <span>
                             -{action.personalExposureReductionPct}% personal
@@ -213,117 +240,119 @@ export function ImpactSimulator({
         </div>
       </div>
 
-      {/* Right 5 cols: Live Direct Impact Ledger & Community Multiplier */}
+      {/* Right 5 cols: Live Direct Impact Ledger */}
       <aside
         aria-labelledby="impact-ledger-heading"
         aria-live="polite"
-        className="flex flex-col gap-6 rounded-xl border border-emerald-200/15 bg-[#0E1F1C] p-6 lg:sticky lg:top-24 lg:col-span-5"
+        className="flex flex-col gap-5 rounded-2xl border border-white/[0.09] bg-[#111720] p-6 lg:sticky lg:top-20 lg:col-span-5"
       >
         <div>
-          <h2
-            id="impact-ledger-heading"
-            className="text-lg font-semibold text-[#F2F7F5]"
-          >
+          <h2 id="impact-ledger-heading" className="text-base font-bold text-white">
             Direct Impact of Your Choices
           </h2>
-          <p className="mt-1 text-xs text-[#A3BEB5] tabular-nums">
-            Based on {impact.selectedCount} committed{' '}
-            {impact.selectedCount === 1 ? 'action' : 'actions'} at current
-            ambient PM2.5 ({ambientPm25} µg/m³).
+          <p className="mt-1 text-xs text-[#92A0B2] tabular-nums">
+            Live simulation from {impact.selectedCount} committed{' '}
+            {impact.selectedCount === 1 ? 'action' : 'actions'} at ambient PM2.5{' '}
+            {ambientPm25} µg/m³.
           </p>
         </div>
 
-        {/* Quantified Household Metrics */}
-        <div className="grid grid-cols-1 gap-4 border-y border-emerald-200/10 py-5 sm:grid-cols-2 lg:grid-cols-1">
-          <div className="flex items-baseline justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-[#D6E6E0]">
+        <div className="flex flex-col gap-5 border-y border-white/[0.08] py-5">
+          <div>
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="text-xs font-semibold text-[#C6D1DE]">
                 Projected Indoor PM2.5
               </p>
-              <p className="text-xs text-[#8AA89E] tabular-nums">
-                Down from {impact.baselineIndoorPm25} µg/m³ baseline
-              </p>
-            </div>
-            <div className="text-right font-mono tabular-nums">
               <p
                 data-testid="projected-indoor-pm25"
-                className="text-2xl font-semibold text-emerald-300"
+                className="font-mono text-2xl font-bold text-[#42E8FF] tabular-nums"
               >
                 {impact.projectedIndoorPm25}
-                <span className="ml-1 text-xs font-normal text-[#8AA89E]">
+                <span className="ml-1 text-xs font-normal text-[#92A0B2]">
                   µg/m³
                 </span>
               </p>
-              <p className="text-xs text-emerald-300">
+            </div>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
+              <div
+                className="h-full rounded-full bg-[#42E8FF] transition-all duration-200"
+                style={{ width: `${indoorRemainingPct}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex justify-between text-xs text-[#92A0B2] tabular-nums">
+              <span>Baseline: {impact.baselineIndoorPm25} µg/m³</span>
+              <span className="font-semibold text-[#35D49A]">
                 -{impact.indoorPm25DropPct}% indoor load
-              </p>
+              </span>
             </div>
           </div>
 
-          <div className="flex items-baseline justify-between gap-4 border-t border-emerald-200/10 pt-4 sm:border-t-0 sm:pt-0 lg:border-t lg:pt-4">
-            <div>
-              <p className="text-xs font-medium text-[#D6E6E0]">
+          <div className="border-t border-white/[0.07] pt-4">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="text-xs font-semibold text-[#C6D1DE]">
                 Daily Inhaled PM2.5 Dose
               </p>
-              <p className="text-xs text-[#8AA89E] tabular-nums">
-                Down from {impact.baselineDailyDoseUg} µg/day
-              </p>
-            </div>
-            <div className="text-right font-mono tabular-nums">
               <p
                 data-testid="projected-daily-dose"
-                className="text-2xl font-semibold text-[#F2F7F5]"
+                className="font-mono text-2xl font-bold text-white tabular-nums"
               >
                 {impact.projectedDailyDoseUg}
-                <span className="ml-1 text-xs font-normal text-[#8AA89E]">
+                <span className="ml-1 text-xs font-normal text-[#92A0B2]">
                   µg/day
                 </span>
               </p>
-              <p className="text-xs text-emerald-300">
+            </div>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
+              <div
+                className="h-full rounded-full bg-[#B8FF5C] transition-all duration-200"
+                style={{ width: `${doseRemainingPct}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex justify-between text-xs text-[#92A0B2] tabular-nums">
+              <span>Baseline: {impact.baselineDailyDoseUg} µg/day</span>
+              <span className="font-semibold text-[#B8FF5C]">
                 -{impact.exposureReductionPct}% lung exposure
-              </p>
+              </span>
             </div>
           </div>
 
-          <div className="flex items-baseline justify-between gap-4 border-t border-emerald-200/10 pt-4">
+          <div className="flex items-baseline justify-between gap-4 border-t border-white/[0.07] pt-4">
             <div>
-              <p className="text-xs font-medium text-[#D6E6E0]">
+              <p className="text-xs font-semibold text-[#C6D1DE]">
                 Household Emissions Avoided
               </p>
-              <p className="text-xs text-[#8AA89E] tabular-nums">
+              <p className="text-xs text-[#92A0B2] tabular-nums">
                 {impact.annualCo2SavedKg.toLocaleString()} kg CO₂e per year
               </p>
             </div>
-            <div className="text-right font-mono tabular-nums">
-              <p
-                data-testid="weekly-co2-saved"
-                className="text-2xl font-semibold text-emerald-300"
-              >
-                {impact.weeklyCo2SavedKg}
-                <span className="ml-1 text-xs font-normal text-[#8AA89E]">
-                  kg/wk
-                </span>
-              </p>
-            </div>
+            <p
+              data-testid="weekly-co2-saved"
+              className="font-mono text-2xl font-bold text-[#35D49A] tabular-nums"
+            >
+              {impact.weeklyCo2SavedKg}
+              <span className="ml-1 text-xs font-normal text-[#92A0B2]">
+                kg/wk
+              </span>
+            </p>
           </div>
         </div>
 
         {/* Community Scale Multiplier */}
-        <div>
+        <div className="rounded-xl border border-[#42E8FF]/25 bg-[#0B0F16] p-4">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor={sliderId}
-              className="flex items-center gap-2 text-sm font-semibold text-[#F2F7F5]"
+              className="flex items-center gap-2 text-xs font-bold text-white"
             >
               <Users
-                className="h-4 w-4 text-emerald-400 shrink-0"
+                className="h-4 w-4 shrink-0 text-[#42E8FF]"
                 aria-hidden="true"
               />
               <span>Community Scale Impact</span>
             </label>
             <span
               data-testid="community-households-value"
-              className="font-mono text-sm font-semibold text-emerald-300 tabular-nums"
+              className="font-mono text-xs font-bold text-[#42E8FF] tabular-nums"
             >
               {communityHouseholds}{' '}
               {communityHouseholds === 1 ? 'household' : 'households'}
@@ -338,24 +367,24 @@ export function ImpactSimulator({
             step={1}
             value={communityHouseholds}
             onChange={(e) => onChangeCommunityHouseholds(Number(e.target.value))}
-            className="mt-3 h-2 w-full cursor-pointer accent-emerald-400"
+            className="mt-3 h-2 w-full cursor-pointer accent-[#42E8FF]"
           />
 
-          <p className="mt-3 text-sm leading-relaxed text-[#D6E6E0] tabular-nums">
+          <p className="mt-3 text-xs leading-relaxed text-[#C6D1DE] tabular-nums">
             If{' '}
-            <strong className="font-semibold text-white">
+            <strong className="font-bold text-white">
               {communityHouseholds} families
             </strong>{' '}
-            in your apartment block or neighborhood adopt these exact choices,
-            your community avoids{' '}
+            in your neighborhood adopt these exact choices, your community
+            avoids{' '}
             <strong
               data-testid="community-annual-co2"
-              className="font-mono text-emerald-300"
+              className="font-mono font-bold text-[#B8FF5C]"
             >
               {impact.communityAnnualCo2SavedKg.toLocaleString()} kg CO₂e
             </strong>{' '}
             every year—roughly equal to the carbon absorbed by{' '}
-            <strong className="font-mono text-white">
+            <strong className="font-mono font-bold text-white">
               {impact.equivalentMatureTrees.toLocaleString()} mature urban trees
             </strong>
             .

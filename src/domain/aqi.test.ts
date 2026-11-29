@@ -4,9 +4,11 @@ import {
   assessWinterSmogRisk,
   calculateCigaretteEquivalents,
   calculateDailyInhalationDoseUg,
+  calculateRouteInhaledUg,
   classifyAqi,
   computeIndiaPm25Aqi,
   findSafeVentilationWindows,
+  haversineDistanceKm,
 } from './aqi';
 import type { HourlyForecastPoint } from './types';
 
@@ -20,12 +22,21 @@ test('computeIndiaPm25Aqi maps CPCB breakpoints and clamps extremes', () => {
   assert.equal(computeIndiaPm25Aqi(600), 500);
 });
 
-test('classifyAqi returns accurate non-hue-only severity bands for US and India scales', () => {
+test('classifyAqi returns accurate 6-tier severity bands for US, India, and colorblind-safe palettes', () => {
   assert.equal(classifyAqi(32, 'us').severity, 'good');
+  assert.equal(classifyAqi(32, 'us').accentHex, '#34D399');
+  assert.equal(classifyAqi(32, 'us', 'colorblind').accentHex, '#2DD4BF');
+  assert.equal(classifyAqi(32, 'us').outdoorVerdict, 'RECOMMENDED');
   assert.equal(classifyAqi(88, 'india').label, 'Satisfactory');
-  assert.equal(classifyAqi(175, 'india').severity, 'poor');
-  assert.equal(classifyAqi(175, 'us').severity, 'very-poor');
-  assert.equal(classifyAqi(312, 'us').severity, 'severe');
+  assert.equal(classifyAqi(175, 'india').severity, 'sensitive');
+  assert.equal(classifyAqi(175, 'india').outdoorVerdict, 'CAUTION');
+  assert.equal(classifyAqi(175, 'us').severity, 'unhealthy');
+  assert.equal(classifyAqi(245, 'us').severity, 'very-unhealthy');
+  assert.equal(classifyAqi(245, 'us').accentHex, '#A78BFA');
+  assert.equal(classifyAqi(312, 'us').severity, 'hazardous');
+  assert.equal(classifyAqi(312, 'us').accentHex, '#BE123C');
+  assert.equal(classifyAqi(312, 'us', 'colorblind').accentHex, '#4F46E5');
+  assert.equal(classifyAqi(312, 'us').outdoorVerdict, 'AVOID');
   assert.ok(classifyAqi(312, 'us').maskGuidance.includes('N95'));
 });
 
@@ -60,6 +71,31 @@ test('calculateDailyInhalationDoseUg drops sharply with N95 mask and HEPA filtra
     }),
     0,
   );
+});
+
+test('calculateRouteInhaledUg reflects higher ventilation intake while cycling vs driving', () => {
+  const cyclingUg = calculateRouteInhaledUg({
+    avgPm25: 100,
+    durationMin: 30,
+    mode: 'cycling',
+  });
+  const drivingUg = calculateRouteInhaledUg({
+    avgPm25: 100,
+    durationMin: 30,
+    mode: 'driving',
+  });
+  assert.ok(cyclingUg > drivingUg * 4);
+  assert.equal(
+    calculateRouteInhaledUg({ avgPm25: 100, durationMin: 0, mode: 'foot' }),
+    0,
+  );
+});
+
+test('haversineDistanceKm calculates realistic city-to-city distance', () => {
+  // New Delhi to Gurugram is ~28-30 km
+  const dist = haversineDistanceKm(28.6139, 77.209, 28.4595, 77.0266);
+  assert.ok(dist >= 22 && dist <= 32);
+  assert.equal(haversineDistanceKm(28.6, 77.2, 28.6, 77.2), 0);
 });
 
 test('findSafeVentilationWindows identifies the cleanest 2-hour afternoon dip and worst peak', () => {

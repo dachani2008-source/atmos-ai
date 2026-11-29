@@ -330,3 +330,126 @@ export function calculateImpactSummary(params: {
     equivalentMatureTrees,
   };
 }
+
+/**
+ * Generates a deterministic 30-day comparative exposure-reduction trajectory
+ * anchored to the selected city's current ambient PM2.5, the household's
+ * committed low-emission/filtration actions, and neighborhood cohort averages.
+ */
+export function buildThirtyDayExposureTrends(params: {
+  cityId: string;
+  ambientPm25: number;
+  profile: HouseholdProfile;
+  selectedActionIds: string[];
+  communityHouseholds: number;
+  streakDays?: number;
+  referenceDate?: Date;
+}): import('./types').ExposureTrendPoint[] {
+  const safeAmbientPm25 = Math.max(
+    8,
+    Number.isFinite(params.ambientPm25) ? params.ambientPm25 : 45,
+  );
+  const impact = calculateImpactSummary({
+    selectedActionIds: params.selectedActionIds,
+    profile: params.profile,
+    ambientPm25: safeAmbientPm25,
+    communityHouseholds: params.communityHouseholds,
+  });
+
+  // Deterministic city hash so different cities produce distinct realistic weather cycles
+  let citySeed = 0;
+  for (let i = 0; i < params.cityId.length; i++) {
+    citySeed = (citySeed * 31 + params.cityId.charCodeAt(i)) % 997;
+  }
+
+  const targetPersonalPct = impact.exposureReductionPct;
+  // Regional community cohort typically achieves 14%–26% exposure reduction, nudged by local engagement
+  const cohortBasePct = Math.min(
+    32,
+    Math.max(14, 17 + Math.round(Math.log10(Math.max(1, params.communityHouseholds)) * 4)),
+  );
+  const streakBoost = Math.min(1, Math.max(0.2, (params.streakDays ?? 3) / 14));
+  const baseDate = params.referenceDate ? new Date(params.referenceDate) : new Date();
+
+  const baseInfiltration =
+    params.profile.purifierAccess === 'hepa'
+      ? 0.42
+      : params.profile.purifierAccess === 'diy-fan'
+        ? 0.52
+        : 0.72;
+
+  const points: import('./types').ExposureTrendPoint[] = [];
+
+  for (let i = 0; i < 30; i++) {
+    const daysAgo = 29 - i;
+    const d = new Date(baseDate);
+    d.setDate(baseDate.getDate() - daysAgo);
+
+    const dateLabel =
+      daysAgo === 0
+        ? 'Today'
+        : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    // Synoptic 7-day & 13-day weather wave around the city's current ambient PM2.5
+    const weatherWave =
+      1 +
+      0.16 * Math.sin((i + citySeed * 0.13) * 0.48) +
+      0.09 * Math.cos((i + citySeed * 0.07) * 0.92);
+    const dayAmbientPm25 =
+      daysAgo === 0
+        ? Math.round(safeAmbientPm25 * 10) / 10
+        : Math.max(6, Math.round(safeAmbientPm25 * weatherWave * 10) / 10);
+
+    // Habit ramp-up curve over the 30-day period converging cleanly on today's committed target
+    const progress = i / 29;
+    const rampFactor = 0.52 + 0.48 * Math.pow(progress, 0.72);
+    const habitRipple = Math.sin((i + 2) * 0.75) * 2.4 * (1 - progress * 0.65);
+
+    const rawPersonalPct =
+      targetPersonalPct === 0
+        ? 0
+        : daysAgo === 0
+          ? targetPersonalPct
+          : targetPersonalPct * (rampFactor * (0.92 + 0.08 * streakBoost)) +
+            habitRipple;
+
+    const personalReductionPct = Math.round(
+      Math.min(78, Math.max(0, rawPersonalPct)),
+    );
+
+    const communityRipple =
+      Math.cos((i + citySeed * 0.05) * 0.55) * 2.8 + progress * 3.2;
+    const communityReductionPct = Math.round(
+      Math.min(48, Math.max(8, cohortBasePct + communityRipple)),
+    );
+
+    const unmitigatedDoseUg = calculateDailyInhalationDoseUg({
+      ambientPm25: dayAmbientPm25,
+      hoursOutdoors: params.profile.outdoorHoursPerDay,
+      indoorInfiltrationFactor: baseInfiltration,
+      outdoorMaskEfficiency: 0,
+    });
+
+    const personalDoseUg = Math.round(
+      unmitigatedDoseUg * (1 - personalReductionPct / 100),
+    );
+    const communityDoseUg = Math.round(
+      unmitigatedDoseUg * (1 - communityReductionPct / 100),
+    );
+
+    points.push({
+      dayIndex: i + 1,
+      dateLabel,
+      ambientPm25: dayAmbientPm25,
+      personalReductionPct,
+      communityReductionPct,
+      deltaVsCommunityPct: personalReductionPct - communityReductionPct,
+      unmitigatedDoseUg,
+      personalDoseUg,
+      communityDoseUg,
+      ugSavedVsBaseline: Math.max(0, unmitigatedDoseUg - personalDoseUg),
+    });
+  }
+
+  return points;
+}

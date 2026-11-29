@@ -1,0 +1,66 @@
+name: Bug Report
+description: Report a defect, crash, or unexpected behavior in ATMOS
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! Please avoid posting API keys, personal secrets, or sensitive vulnerability details here (see `SECURITY.md` for security issues).
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Provide a clear and concise description of the bug.
+      placeholder: Describe the unexpected behavior...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps so maintainers can reliably reproduce the issue.
+      value: |
+        1. Select city / open view '...'
+        2. Click '...'
+        3. Observe error '...'
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Overview Hero / AQI Gauge
+        - Live Air Map (Leaflet)
+        - Forecast Timeline
+        - Pollution Analytics (Recharts)
+        - Cleaner Route Finder
+        - Community Hub & Action Simulator
+        - ATMOS AI Copilot / Action Planner
+        - Express API / Backend
+        - Accessibility / Colorblind-Safe Mode
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, and Node.js version (e.g., Chrome 131, macOS 15, Node 22.14).
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console / Server Logs (Sanitized)
+      description: Paste relevant browser console or server logs (remove any secrets first).
+      render: shell
+    validations:
+      required: false

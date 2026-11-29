@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
+import type { RouteTravelMode } from '../src/domain/types';
 
 /**
  * Strips ASCII control characters (except common whitespace) and trims user text.
@@ -40,6 +41,25 @@ export const airQualityQuerySchema = z.object({
     .max(60)
     .regex(/^[a-zA-Z0-9_-]+$/)
     .optional(),
+});
+
+export const regionalGridQuerySchema = z.object({
+  lat: finiteNumber(-90, 90),
+  lon: finiteNumber(-180, 180),
+  name: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .transform((v) => (v ? sanitizeText(v, 80) : 'City')),
+});
+
+export const routeCompareRequestSchema = z.object({
+  originLat: finiteNumber(-90, 90),
+  originLon: finiteNumber(-180, 180),
+  destLat: finiteNumber(-90, 90),
+  destLon: finiteNumber(-180, 180),
+  mode: z.enum(['cycling', 'foot', 'driving']).default('cycling'),
 });
 
 export const citySearchQuerySchema = z.object({
@@ -134,22 +154,27 @@ export const aiChatRequestSchema = z.object({
     usAqi: z.number().finite().min(0).max(500),
     indiaAqi: z.number().finite().min(0).max(500),
     pm25: z.number().finite().min(0).max(2000),
+    pm10: z.number().finite().min(0).max(3000).optional(),
+    no2: z.number().finite().min(0).max(2000).optional(),
+    o3: z.number().finite().min(0).max(2000).optional(),
+    windSpeedKmh: z.number().finite().min(0).max(250).optional(),
+    source: z.string().trim().max(40).optional(),
     safeWindowLabel: z
       .string()
       .trim()
       .max(40)
       .transform((v) => sanitizeText(v, 40)),
+    cleanerNearbySummary: z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .transform((v) => (v ? sanitizeText(v, 200) : undefined)),
     profile: householdProfileSchema,
   }),
 });
 
-/**
- * SSRF-safe allowlisted URL builder for Open-Meteo Air Quality API.
- */
-export function buildOpenMeteoAirQualityUrl(
-  latitude: number,
-  longitude: number,
-): URL {
+function assertValidCoordinates(latitude: number, longitude: number): void {
   if (
     !Number.isFinite(latitude) ||
     !Number.isFinite(longitude) ||
@@ -160,6 +185,17 @@ export function buildOpenMeteoAirQualityUrl(
   ) {
     throw new RangeError('Coordinates out of valid geographic bounds');
   }
+}
+
+/**
+ * SSRF-safe allowlisted URL builder for Open-Meteo Air Quality API
+ * (includes 3 past days + 4 forecast days for real 7-day trend analytics).
+ */
+export function buildOpenMeteoAirQualityUrl(
+  latitude: number,
+  longitude: number,
+): URL {
+  assertValidCoordinates(latitude, longitude);
 
   const url = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
   url.searchParams.set('latitude', latitude.toFixed(4));
@@ -168,8 +204,58 @@ export function buildOpenMeteoAirQualityUrl(
     'current',
     'us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,sulphur_dioxide,carbon_monoxide',
   );
-  url.searchParams.set('hourly', 'pm2_5,us_aqi');
-  url.searchParams.set('forecast_days', '1');
+  url.searchParams.set('hourly', 'pm2_5,pm10,us_aqi');
+  url.searchParams.set('past_days', '3');
+  url.searchParams.set('forecast_days', '4');
+  url.searchParams.set('timezone', 'auto');
+  return url;
+}
+
+/**
+ * SSRF-safe allowlisted URL builder for batched multi-coordinate Open-Meteo AQI queries.
+ */
+export function buildOpenMeteoMultiPointUrl(
+  coordinates: ReadonlyArray<{ latitude: number; longitude: number }>,
+): URL {
+  if (coordinates.length === 0 || coordinates.length > 16) {
+    throw new RangeError('Multi-point query requires 1 to 16 coordinate pairs');
+  }
+  for (const pt of coordinates) {
+    assertValidCoordinates(pt.latitude, pt.longitude);
+  }
+
+  const url = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
+  url.searchParams.set(
+    'latitude',
+    coordinates.map((c) => c.latitude.toFixed(4)).join(','),
+  );
+  url.searchParams.set(
+    'longitude',
+    coordinates.map((c) => c.longitude.toFixed(4)).join(','),
+  );
+  url.searchParams.set(
+    'current',
+    'us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone',
+  );
+  url.searchParams.set('timezone', 'auto');
+  return url;
+}
+
+/**
+ * SSRF-safe allowlisted URL builder for Open-Meteo Weather telemetry.
+ */
+export function buildOpenMeteoWeatherUrl(
+  latitude: number,
+  longitude: number,
+): URL {
+  assertValidCoordinates(latitude, longitude);
+  const url = new URL('https://api.open-meteo.com/v1/forecast');
+  url.searchParams.set('latitude', latitude.toFixed(4));
+  url.searchParams.set('longitude', longitude.toFixed(4));
+  url.searchParams.set(
+    'current',
+    'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m',
+  );
   url.searchParams.set('timezone', 'auto');
   return url;
 }
@@ -188,6 +274,35 @@ export function buildOpenMeteoGeocodingUrl(query: string): URL {
   url.searchParams.set('count', '6');
   url.searchParams.set('language', 'en');
   url.searchParams.set('format', 'json');
+  return url;
+}
+
+/**
+ * SSRF-safe allowlisted URL builder for public OSRM routing alternatives.
+ */
+export function buildOsrmRouteUrl(params: {
+  originLat: number;
+  originLon: number;
+  destLat: number;
+  destLon: number;
+  mode: RouteTravelMode;
+}): URL {
+  assertValidCoordinates(params.originLat, params.originLon);
+  assertValidCoordinates(params.destLat, params.destLon);
+
+  const profileMap: Record<RouteTravelMode, string> = {
+    driving: 'driving',
+    cycling: 'bike',
+    foot: 'foot',
+  };
+  const osrmProfile = profileMap[params.mode];
+  const coordPath = `${params.originLon.toFixed(5)},${params.originLat.toFixed(5)};${params.destLon.toFixed(5)},${params.destLat.toFixed(5)}`;
+  const url = new URL(
+    `https://router.project-osrm.org/route/v1/${osrmProfile}/${coordPath}`,
+  );
+  url.searchParams.set('alternatives', '3');
+  url.searchParams.set('overview', 'simplified');
+  url.searchParams.set('geometries', 'geojson');
   return url;
 }
 

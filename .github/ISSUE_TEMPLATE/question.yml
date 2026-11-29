@@ -1,0 +1,25 @@
+name: Question / Support
+description: Ask a question about installation, architecture, AQI calculations, or deployment
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your Question
+      description: Share clear context about what you are trying to do and what you have tried so far.
+    validations:
+      required: true
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Local Setup & Environment Variables
+        - Air Quality Math & Data Sources
+        - Gemini AI Configuration
+        - Deployment & Self-Hosting
+        - Contributing & Architecture
+        - Other
+    validations:
+      required: true

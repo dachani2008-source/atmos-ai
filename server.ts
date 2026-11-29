@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { FEATURED_CITIES } from './src/domain/cities';
 import {
   fetchAirQualityForLocation,
+  fetchCleanerRoutes,
+  fetchNearbyCleanPlaces,
+  fetchRegionalGrid,
   searchCitiesByName,
 } from './server/airQualityService';
 import {
@@ -18,6 +21,8 @@ import {
   airQualityQuerySchema,
   citySearchQuerySchema,
   createRateLimiter,
+  regionalGridQuerySchema,
+  routeCompareRequestSchema,
   securityHeaders,
 } from './server/security';
 
@@ -34,7 +39,7 @@ async function startServer() {
 
   const telemetryRateLimiter = createRateLimiter({
     windowMs: 60_000,
-    maxRequests: 60,
+    maxRequests: 90,
   });
 
   const aiRateLimiter = createRateLimiter({
@@ -85,6 +90,76 @@ async function startServer() {
         res.setHeader('Cache-Control', 'public, max-age=180');
         res.json(snapshot);
       } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  app.get(
+    '/api/air-quality/grid',
+    telemetryRateLimiter.middleware,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const parsed = regionalGridQuerySchema.safeParse(req.query);
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Invalid map coordinates.' });
+          return;
+        }
+        const stations = await fetchRegionalGrid(
+          parsed.data.lat,
+          parsed.data.lon,
+          parsed.data.name,
+        );
+        res.setHeader('Cache-Control', 'public, max-age=180');
+        res.json({ stations });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  app.get(
+    '/api/places/cleaner',
+    telemetryRateLimiter.middleware,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const parsed = regionalGridQuerySchema.safeParse(req.query);
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Invalid location coordinates.' });
+          return;
+        }
+        const places = await fetchNearbyCleanPlaces(
+          parsed.data.lat,
+          parsed.data.lon,
+          parsed.data.name,
+        );
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        res.json({ places });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  app.post(
+    '/api/routes/compare',
+    telemetryRateLimiter.middleware,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const parsed = routeCompareRequestSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({
+            error: parsed.error.issues[0]?.message ?? 'Invalid route coordinates.',
+          });
+          return;
+        }
+        const routes = await fetchCleanerRoutes(parsed.data);
+        res.json({ routes });
+      } catch (err) {
+        if (err instanceof Error && !('statusCode' in err)) {
+          res.status(422).json({ error: err.message });
+          return;
+        }
         next(err);
       }
     },
@@ -155,7 +230,6 @@ async function startServer() {
     },
   );
 
-  // Centralized JSON error handler for API routes
   app.use(
     '/api',
     (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
@@ -196,7 +270,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Urban Air Quality Assistant listening on http://0.0.0.0:${PORT}`);
+    console.log(`ATMOS Urban Air Quality Assistant listening on http://0.0.0.0:${PORT}`);
   });
 }
 

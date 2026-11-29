@@ -1,8 +1,24 @@
+# Dependencies
 node_modules/
+
+# Build & generated outputs
 build/
 dist/
 coverage/
-.DS_Store
-*.log
-.env*
+server.js
+
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.*
 !.env.example
+
+# Logs & local tool artifacts
+*.log
+npm-debug.log*
+.playwright-cli/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+*.local

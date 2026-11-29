@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
+import { triggerHaptic } from '../domain/haptics';
 import type { AiRecommendationItem, AiTailoredPlan } from '../domain/types';
 
 interface AiActionPlanViewProps {
@@ -23,44 +24,40 @@ function RecommendationGroup({
   return (
     <section aria-label={title} className="flex flex-col gap-4">
       <div>
-        <h3 className="text-lg font-semibold text-[#F2F7F5]">{title}</h3>
-        <p className="mt-0.5 text-xs text-[#8AA89E]">{subtitle}</p>
+        <h3 className="text-base font-bold text-white">{title}</h3>
+        <p className="mt-0.5 text-xs text-[#92A0B2]">{subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {items.map((item, idx) => (
           <article
             key={`${item.title}-${idx}`}
-            className="flex flex-col justify-between rounded-xl border border-emerald-200/10 bg-[#0E1F1C] p-5"
+            className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111720] p-5"
           >
             <div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#8AA89E]">
-                <span className="font-medium text-emerald-300">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#92A0B2]">
+                <span className="font-semibold text-[#42E8FF]">
                   {item.effort}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{item.scheduleOrTrigger}</span>
               </div>
 
-              <h4 className="mt-2 text-base font-semibold text-[#F2F7F5]">
-                {item.title}
-              </h4>
+              <h4 className="mt-2 text-sm font-bold text-white">{item.title}</h4>
 
-              <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-sm leading-relaxed text-[#A3BEB5]">
+              <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-[#C6D1DE]">
                 {item.steps.map((step, stepIdx) => (
                   <li key={stepIdx}>{step}</li>
                 ))}
               </ol>
             </div>
 
-            <div className="mt-5 border-t border-emerald-200/10 pt-3.5">
-              <p className="text-xs leading-relaxed text-[#D6E6E0]">
-                <span className="font-semibold text-emerald-300">
-                  Direct impact:{' '}
-                </span>
+            <div className="mt-4 border-t border-white/[0.08] pt-3">
+              <p className="text-xs leading-relaxed text-[#C6D1DE]">
+                <span className="font-bold text-[#B8FF5C]">Direct impact: </span>
                 {item.directImpact}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-[#8AA89E] tabular-nums">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[#92A0B2] tabular-nums">
                 {item.estimatedExposureDropPct > 0 && (
                   <span>-{item.estimatedExposureDropPct}% exposure</span>
                 )}
@@ -89,7 +86,7 @@ export function AiActionPlanView({
   const handleCopySummary = async () => {
     if (!plan) return;
     const lines = [
-      `Urban Air Quality Action Plan — ${cityName} (AQI ${activeAqi})`,
+      `ATMOS Urban Air Quality Action Plan — ${cityName} (AQI ${activeAqi})`,
       '',
       `Smog Brief: ${plan.winterSmogBrief}`,
       `Immediate Health Alert: ${plan.immediateHealthAlert}`,
@@ -114,10 +111,11 @@ export function AiActionPlanView({
 
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
+      triggerHaptic('success');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard API unavailable in restricted context
+      // Clipboard API unavailable
     }
   };
 
@@ -127,18 +125,20 @@ export function AiActionPlanView({
         aria-busy="true"
         aria-live="polite"
         aria-label="Generating tailored air quality plan"
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-5"
       >
-        <div className="rounded-xl border border-emerald-200/10 bg-[#0E1F1C] p-6">
-          <div className="h-5 w-48 animate-pulse rounded bg-emerald-200/10" />
-          <div className="mt-3 h-4 w-full max-w-2xl animate-pulse rounded bg-emerald-200/10" />
-          <div className="mt-2 h-4 w-3/4 max-w-xl animate-pulse rounded bg-emerald-200/10" />
+        <div className="rounded-2xl border border-white/[0.09] bg-[#111720] p-6">
+          <p className="text-xs font-semibold text-[#42E8FF]">
+            Crafting personalized winter smog plan for {cityName}...
+          </p>
+          <div className="mt-3 h-4 w-full max-w-2xl animate-pulse rounded bg-[#18222D]" />
+          <div className="mt-2 h-4 w-3/4 max-w-xl animate-pulse rounded bg-[#18222D]" />
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {[0, 1, 2].map((idx) => (
             <div
               key={idx}
-              className="h-56 animate-pulse rounded-xl border border-emerald-200/10 bg-[#0E1F1C] p-5"
+              className="h-52 animate-pulse rounded-2xl border border-white/[0.08] bg-[#111720] p-5"
             />
           ))}
         </div>
@@ -147,28 +147,28 @@ export function AiActionPlanView({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {error && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-rose-400/40 bg-rose-950/35 p-5 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-2xl border border-[#FF5364]/45 bg-[#FF5364]/10 p-5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
             <AlertCircle
-              className="mt-0.5 h-5 w-5 shrink-0 text-rose-300"
+              className="mt-0.5 h-5 w-5 shrink-0 text-[#FF5364]"
               aria-hidden="true"
             />
             <div>
-              <h2 className="text-sm font-semibold text-rose-100">
+              <h2 className="text-sm font-bold text-white">
                 Could not generate AI action plan
               </h2>
-              <p className="mt-1 text-sm text-rose-200/90">{error}</p>
+              <p className="mt-1 text-xs text-[#FFD4D9]">{error}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onGenerate}
-            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-rose-300/40 bg-rose-900/40 px-4 py-2 text-xs font-semibold text-rose-100 hover:bg-rose-900/70 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-2 self-start rounded-xl border border-[#FF5364]/40 bg-[#18222D] px-4 py-2 text-xs font-semibold text-white hover:border-[#FF5364] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Retry</span>
@@ -179,19 +179,19 @@ export function AiActionPlanView({
       {!plan ? (
         <section
           aria-labelledby="empty-plan-heading"
-          className="rounded-xl border border-emerald-200/12 bg-[#0E1F1C] p-8 text-center sm:p-12"
+          className="rounded-2xl border border-white/[0.09] bg-[#111720] p-8 text-center sm:p-10"
         >
           <Sparkles
-            className="mx-auto h-7 w-7 text-emerald-400"
+            className="mx-auto h-7 w-7 text-[#42E8FF]"
             aria-hidden="true"
           />
           <h2
             id="empty-plan-heading"
-            className="mt-4 text-xl font-semibold text-[#F2F7F5]"
+            className="mt-4 text-lg font-bold text-white"
           >
             Generate a Personalized Winter Smog Action Plan
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#A3BEB5]">
+          <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#92A0B2]">
             Combines live pollutant readings for {cityName} (AQI {activeAqi}),
             today&apos;s safe ventilation window, and your household lifestyle
             profile into concrete low-emission routines, indoor air hacks, and
@@ -199,22 +199,24 @@ export function AiActionPlanView({
           </p>
           <button
             type="button"
-            onClick={onGenerate}
-            className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-[#04120E] transition-colors hover:bg-emerald-300 whitespace-nowrap cursor-pointer"
+            onClick={() => {
+              triggerHaptic('soft');
+              onGenerate();
+            }}
+            className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#42E8FF] px-5 py-2.5 text-xs font-bold text-[#080B10] transition-colors hover:bg-[#74EEFF] whitespace-nowrap cursor-pointer"
           >
             <span>Generate Tailored Plan for {cityName}</span>
           </button>
         </section>
       ) : (
-        <div className="flex flex-col gap-8" aria-live="polite">
-          {/* Executive Brief & Immediate Health Alert */}
+        <div className="flex flex-col gap-6" aria-live="polite">
           <section
             aria-labelledby="plan-brief-heading"
-            className="rounded-xl border border-emerald-200/15 bg-[#0E1F1C] p-6"
+            className="rounded-2xl border border-white/[0.09] bg-[#111720] p-6"
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="max-w-3xl">
-                <p className="text-xs text-[#8AA89E]">
+                <p className="font-mono text-[11px] text-[#92A0B2]">
                   Tailored for {cityName} · AQI {activeAqi} · Generated{' '}
                   {new Date(plan.generatedAt).toLocaleTimeString([], {
                     hour: '2-digit',
@@ -223,11 +225,11 @@ export function AiActionPlanView({
                 </p>
                 <h2
                   id="plan-brief-heading"
-                  className="mt-1.5 text-xl font-semibold text-[#F2F7F5]"
+                  className="mt-1.5 text-lg font-bold text-white"
                 >
                   Today&apos;s Winter Smog &amp; Low-Emission Plan
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#D6E6E0]">
+                <p className="mt-2 text-xs leading-relaxed text-[#C6D1DE]">
                   {plan.winterSmogBrief}
                 </p>
               </div>
@@ -236,19 +238,19 @@ export function AiActionPlanView({
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-emerald-200/15 bg-[#081412] px-3.5 py-2 text-xs font-medium text-[#D6E6E0] hover:border-emerald-200/35 hover:text-white whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-white/12 bg-[#18222D] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#42E8FF]/50 whitespace-nowrap cursor-pointer"
                 >
                   {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-[#35D49A]" aria-hidden="true" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Copy className="h-3.5 w-3.5 text-[#42E8FF]" aria-hidden="true" />
                   )}
                   <span>{copied ? 'Copied Summary' : 'Copy Summary'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onGenerate}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-400/20 whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-xl bg-[#42E8FF] px-3.5 py-2 text-xs font-bold text-[#080B10] hover:bg-[#74EEFF] whitespace-nowrap cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Regenerate</span>
@@ -256,11 +258,11 @@ export function AiActionPlanView({
               </div>
             </div>
 
-            <div className="mt-5 rounded-lg border border-rose-400/30 bg-[#3B181C] px-4 py-3.5">
-              <p className="text-xs font-semibold text-rose-200">
+            <div className="mt-5 rounded-xl border border-[#FF5364]/35 bg-[#FF5364]/10 px-4 py-3.5">
+              <p className="text-xs font-bold text-[#FF8A95]">
                 Immediate Household Protection Alert
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-rose-50">
+              <p className="mt-1 text-xs leading-relaxed text-white">
                 {plan.immediateHealthAlert}
               </p>
             </div>
@@ -274,7 +276,7 @@ export function AiActionPlanView({
 
           <RecommendationGroup
             title="02. Indoor Air Quality Hacks"
-            subtitle="Practical home filtration, sealing, and clean-cleaning tactics for severe smog days"
+            subtitle="Practical home filtration, sealing, and wet-cleaning tactics for severe smog days"
             items={plan.indoorAirHacks}
           />
 
@@ -286,15 +288,15 @@ export function AiActionPlanView({
 
           <section
             aria-labelledby="community-note-heading"
-            className="rounded-xl border border-emerald-400/25 bg-[#0F241F] p-6"
+            className="rounded-2xl border border-[#42E8FF]/25 bg-[#0B0F16] p-5"
           >
             <h3
               id="community-note-heading"
-              className="text-base font-semibold text-emerald-200"
+              className="text-sm font-bold text-[#42E8FF]"
             >
               Neighborhood &amp; Community Multiplier
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#E6F0EC]">
+            <p className="mt-2 text-xs leading-relaxed text-[#C6D1DE]">
               {plan.communityMultiplierNote}
             </p>
           </section>
