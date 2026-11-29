@@ -6,6 +6,8 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg)](tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933.svg)](package.json)
 
+OFF CAMPUS : W5ZN62
+
 ATMOS is an open-source, AI-powered urban air-quality intelligence platform built to help individuals, families, and urban communities navigate severe winter smog and everyday air pollution. It combines real-time multi-point atmospheric telemetry, cleaner route analysis, accessible 6-tier AQI visualizations (including a Deuteranopia colorblind-safe mode), 30-day exposure reduction analytics, and a context-aware Gemini environmental copilot.
 
 ---
