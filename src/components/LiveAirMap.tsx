@@ -182,7 +182,9 @@ export function LiveAirMap({
         fillOpacity: 0.92,
       });
 
-      marker.bindTooltip(`${st.name} · ${layer.toUpperCase()} ${displayValue}`, {
+      const markerTip = document.createElement('span');
+      markerTip.textContent = `${st.name} · ${layer.toUpperCase()} ${displayValue}`;
+      marker.bindTooltip(markerTip, {
         direction: 'top',
         offset: [0, -8],
       });
@@ -214,9 +216,9 @@ export function LiveAirMap({
           opacity: isSelected ? 0.96 : 0.55,
           dashArray: route.tier === 'cleanest' ? undefined : '6 6',
         });
-        poly.bindTooltip(
-          `${route.label}: ${route.distanceKm} km · ${route.durationMin} min · Avg PM2.5 ${route.avgPm25} µg/m³`,
-        );
+        const routeTip = document.createElement('span');
+        routeTip.textContent = `${route.label}: ${route.distanceKm} km · ${route.durationMin} min · Avg PM2.5 ${route.avgPm25} µg/m³`;
+        poly.bindTooltip(routeTip);
         poly.addTo(group);
 
         for (const coord of route.coordinates) {

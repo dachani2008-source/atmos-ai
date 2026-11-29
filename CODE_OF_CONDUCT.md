@@ -59,8 +59,11 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-**[INSERT CONTACT EMAIL]**.
+reported confidentially to the project maintainer via the repository's private
+reporting channel at
+**https://github.com/dachani2008-source/intelligent-aqi/security/advisories/new**
+(or by contacting the repository owner profile at
+**https://github.com/dachani2008-source**).
 
 All complaints will be reviewed and investigated promptly and fairly.
 

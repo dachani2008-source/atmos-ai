@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security Vulnerability Disclosure
-    url: https://github.com/[YOUR-USERNAME]/[YOUR-REPO-NAME]/blob/main/SECURITY.md
+    url: https://github.com/dachani2008-source/intelligent-aqi/blob/main/SECURITY.md
     about: Please do not open public issues for security vulnerabilities. Follow our private disclosure guidelines in SECURITY.md.
   - name: Documentation & API Reference
-    url: https://github.com/[YOUR-USERNAME]/[YOUR-REPO-NAME]/blob/main/docs/api-documentation.md
+    url: https://github.com/dachani2008-source/intelligent-aqi/blob/main/docs/api-documentation.md
     about: Review architecture, installation, and API endpoints before filing a question.
